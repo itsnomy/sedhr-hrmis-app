@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SED HRMIS — Android App</title>
+<meta name="description" content="A native Android shell for the School Education Department HRMIS portal: real navigation, per-officer pages, print to PDF, English and Urdu.">
+<meta name="theme-color" content="#070b12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23009846'/%3E%3Ctext x='32' y='42' font-family='sans-serif' font-size='22' font-weight='800' fill='white' text-anchor='middle'%3ESED%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#070b12;--bg2:#0b1220;--card:#0e1626;--line:#1d2b40;--line2:#26374f;
+  --txt:#e8eef7;--dim:#8899b0;--dim2:#5d6f88;
+  --green:#12c46a;--green2:#009846;--blue:#3b82f6;--amber:#f5b544;--violet:#8b5cf6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);
+  font:16px/1.6 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.ur{direction:rtl;font-family:'Noto Naskh Arabic','Segoe UI',system-ui,sans-serif}
+
+/* ambient */
+.glow{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none;z-index:0}
+.g1{width:520px;height:520px;background:#0a7d44;top:-180px;left:-120px}
+.g2{width:460px;height:460px;background:#123a6b;top:180px;right:-160px;opacity:.42}
+.g3{width:420px;height:420px;background:#3f2a6b;bottom:-140px;left:30%;opacity:.28}
+.grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 75%)}
+.wrap{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);
+  background:rgba(7,11,18,.72);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .in{max-width:1080px;margin:0 auto;padding:13px 20px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em}
+.logo .mk{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--green),var(--green2));font-size:11px;
+  font-weight:900;color:#fff;box-shadow:0 2px 10px rgba(18,196,106,.4)}
+nav .sp{flex:1}
+.lang{display:flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  border-radius:9px;padding:3px}
+.lang button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:12.5px;
+  font-weight:600;padding:5px 10px;border-radius:7px;cursor:pointer}
+.lang button.on{background:var(--green);color:#04140b}
+
+/* hero */
+header{padding:66px 0 40px;text-align:center;position:relative;z-index:2}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--green);
+  background:rgba(18,196,106,.1);border:1px solid rgba(18,196,106,.28);
+  padding:6px 13px;border-radius:99px;margin-bottom:22px}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 10px var(--green)}
+h1{font-size:clamp(34px,6vw,62px);line-height:1.04;letter-spacing:-.035em;font-weight:800;
+  margin-bottom:18px}
+h1 .hl{background:linear-gradient(100deg,var(--green) 0%,#5eead4 55%,var(--blue) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(15px,2.2vw,18.5px);color:var(--dim);max-width:660px;margin:0 auto 30px}
+.lede b{color:var(--txt);font-weight:600}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;
+  font-size:15.5px;padding:15px 26px;border-radius:13px;border:1px solid transparent;
+  transition:transform .12s,box-shadow .18s,background .18s}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:linear-gradient(160deg,#14d275,#009846);color:#03140c;
+  box-shadow:0 10px 30px -10px rgba(18,196,106,.75)}
+.btn.pri:hover{box-shadow:0 14px 40px -10px rgba(18,196,106,.95)}
+.btn.gh{background:rgba(255,255,255,.045);border-color:var(--line2);color:var(--txt)}
+.btn.gh:hover{background:rgba(255,255,255,.08)}
+.meta{font-size:12.5px;color:var(--dim2);display:flex;gap:16px;justify-content:center;
+  flex-wrap:wrap;margin-top:14px}
+.meta span{display:inline-flex;align-items:center;gap:6px}
+
+/* phone */
+.showcase{display:flex;justify-content:center;margin:44px 0 10px;perspective:1400px}
+.phone{width:296px;border-radius:36px;padding:11px;
+  background:linear-gradient(165deg,#1b2940,#0a1220);
+  border:1px solid #2a3d59;box-shadow:0 40px 90px -30px rgba(0,0,0,.95),
+    inset 0 1px 0 rgba(255,255,255,.07);transform:rotateX(6deg) rotateZ(-1deg)}
+.screen{border-radius:27px;overflow:hidden;background:#0e1512;display:flex;
+  flex-direction:column;height:508px;position:relative}
+.notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:74px;height:18px;
+  background:#05070a;border-radius:99px;z-index:5}
+.sbar{height:34px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 15px;font-size:9.5px;color:#8ba297;
+  background:linear-gradient(160deg,#0b3d24,#009846)}
+.sbar .r{display:flex;gap:3px}
+.apphead{padding:12px 13px 9px;background:linear-gradient(160deg,#0b3d24,#009846)}
+.apphead .row1{display:flex;align-items:center;gap:8px}
+.apphead .em{width:24px;height:24px;border-radius:6px;background:#fff;color:#007a37;
+  font-size:8px;font-weight:900;display:grid;place-items:center}
+.apphead .tt{font-size:10.5px;font-weight:800;line-height:1.2}
+.apphead .sub{font-size:7px;letter-spacing:.11em;color:#c8e6d4;text-transform:uppercase}
+.apphead .opt{margin-inline-start:auto;display:flex;gap:5px}
+.apphead .opt i{width:18px;height:18px;border-radius:5px;background:rgba(255,255,255,.18);
+  display:grid;place-items:center;font-size:8.5px;font-style:normal;color:#fff}
+.search{margin-top:9px;height:27px;border-radius:8px;background:rgba(0,0,0,.3);
+  border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;
+  padding:0 9px;font-size:8.5px;color:rgba(255,255,255,.6)}
+.body-scroll{flex:1;overflow:hidden;background:#0e1512;padding:9px 9px 0}
+.quickrow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:9px}
+.quickrow div{background:#16211c;border:1px solid #26382e;border-radius:8px;padding:6px 2px;
+  text-align:center;font-size:6.5px;color:#8ba297;font-weight:700}
+.quickrow div i{display:block;font-size:10px;margin-bottom:2px;font-style:normal}
+.sechead{font-size:7px;letter-spacing:.1em;text-transform:uppercase;color:#7d9488;
+  font-weight:800;margin:8px 2px 5px}
+.minigrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.minigrid b{display:flex;align-items:center;gap:5px;background:#16211c;border:1px solid #26382e;
+  border-radius:8px;padding:7px 6px;font-size:6.8px;font-weight:600;color:#d7e6dc}
+.minigrid b em{width:2px;height:11px;background:#12c46a;border-radius:2px;opacity:.7}
+.bottombar{display:grid;grid-template-columns:repeat(4,1fr);background:#141f1a;
+  border-top:1px solid #26382e;padding:5px 0 7px}
+.bottombar div{text-align:center;font-size:6px;color:#8ba297;font-weight:700}
+.bottombar div i{display:block;font-size:11px;color:#e6efe9;font-style:normal;margin-bottom:1px}
+
+/* sections */
+section{padding:56px 0;position:relative;z-index:2}
+.stag{font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--green);margin-bottom:10px}
+h2{font-size:clamp(24px,3.6vw,34px);letter-spacing:-.025em;line-height:1.15;
+  margin-bottom:10px;font-weight:800}
+.sub{color:var(--dim);max-width:620px;margin-bottom:30px;font-size:15.5px}
+
+/* problem cards */
+.prob{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.pcard{background:linear-gradient(170deg,var(--card),#0a111d);border:1px solid var(--line);
+  border-radius:15px;padding:20px}
+.pcard .x{font-size:18px;margin-bottom:10px}
+.pcard h3{font-size:15px;margin-bottom:6px;font-weight:700}
+.pcard p{font-size:13.5px;color:var(--dim);line-height:1.55}
+
+/* feature grid */
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:14px}
+.fcard{background:linear-gradient(170deg,var(--card),#0a111d);border:1px solid var(--line);
+  border-radius:15px;padding:20px;position:relative;overflow:hidden;
+  transition:transform .16s,border-color .16s}
+.fcard:hover{transform:translateY(-2px);border-color:var(--line2)}
+.fcard::before{content:'';position:absolute;inset:0 auto 0 0;width:2px;
+  background:linear-gradient(var(--green),transparent);opacity:.8}
+.fcard .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+  background:rgba(18,196,106,.12);border:1px solid rgba(18,196,106,.24);
+  font-size:15px;margin-bottom:12px}
+.fcard h3{font-size:15px;margin-bottom:6px;font-weight:700}
+.fcard p{font-size:13.5px;color:var(--dim);line-height:1.6}
+.fcard ul{margin:8px 0 0;padding-inline-start:16px;font-size:13px;color:var(--dim)}
+.fcard li{margin-bottom:4px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;
+  counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px;
+  position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-11px;inset-inline-start:18px;
+  width:24px;height:24px;border-radius:7px;background:var(--green);color:#04140b;
+  font-size:12.5px;font-weight:900;display:grid;place-items:center}
+.step h3{font-size:14px;margin:8px 0 6px;font-weight:700}
+.step p{font-size:13px;color:var(--dim);line-height:1.55}
+.step code{background:rgba(255,255,255,.06);padding:1.5px 5px;border-radius:5px;
+  font-size:12px;color:#a5f3c4}
+
+/* specs */
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.spec{background:#0a111d;padding:16px 18px}
+.spec .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);
+  font-weight:800;margin-bottom:5px}
+.spec .v{font-size:14.5px;font-weight:600}
+
+/* note + footer */
+.note{background:rgba(245,181,68,.07);border:1px solid rgba(245,181,68,.24);
+  border-radius:13px;padding:16px 18px;font-size:13.5px;color:#e7d3a8;
+  display:flex;gap:12px;align-items:flex-start;margin-top:26px}
+.note b{color:#f5c76a}
+footer{border-top:1px solid rgba(255,255,255,.06);padding:30px 0 44px;margin-top:20px;
+  position:relative;z-index:2}
+footer .row{display:flex;gap:18px;flex-wrap:wrap;align-items:center;
+  font-size:13px;color:var(--dim2)}
+footer a{color:var(--dim);text-decoration:none;border-bottom:1px solid transparent}
+footer a:hover{color:var(--txt);border-color:var(--line2)}
+footer .sp{flex:1}
+.center-cta{text-align:center;margin-top:34px}
+@media(max-width:640px){
+  header{padding:44px 0 24px}
+  section{padding:40px 0}
+  .phone{width:270px}
+  .screen{height:470px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+
+<nav><div class="in">
+  <div class="logo"><span class="mk">SED</span><span>HRMIS</span></div>
+  <div class="sp"></div>
+  <div class="lang">
+    <button id="len" class="on" onclick="setLang('en')">EN</button>
+    <button id="lur" onclick="setLang('ur')">اردو</button>
+  </div>
+</div></nav>
+
+<header>
+  <div class="wrap">
+    <div class="badge"><span class="dot"></span><span data-i18n="badge">Android · Free · v2.6</span></div>
+    <h1><span data-i18n="h1a">The HRMIS portal,</span><br>
+      <span class="hl" data-i18n="h1b">built for a phone.</span></h1>
+    <p class="lede" data-i18n="lede">A native Android shell for the School Education Department
+      HRMIS. Every page reachable with one tap, your own officer profile after login,
+      print to PDF, and a full English and Urdu interface.</p>
+
+    <div class="cta">
+      <a class="btn pri" href="https://github.com/itsnomy/sedhr-hrmis-app/releases/latest/download/SED-HRMIS.apk">
+        <span>⬇</span><span data-i18n="dl">Download APK</span></a>
+      <a class="btn gh" href="#features"><span data-i18n="more">See features</span> →</a>
+    </div>
+    <div class="meta">
+      <span data-i18n="m1">📦 141 KB</span>
+      <span data-i18n="m2">🤖 Android 7.0+</span>
+      <span data-i18n="m3">🔒 No tracking</span>
+      <span data-i18n="m4">🆓 No ads</span>
+    </div>
+
+    <div class="showcase">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="sbar"><span>9:41</span><span class="r">▮▮▮ ⚡</span></div>
+          <div class="apphead">
+            <div class="row1">
+              <div class="em">SED</div>
+              <div><div class="tt">HRMIS</div><div class="sub" id="who">OFFICER 32042</div></div>
+              <div class="opt"><i>⚙</i><i>↻</i></div>
+            </div>
+            <div class="search" id="searchph">Search any page…</div>
+          </div>
+          <div class="body-scroll">
+            <div class="quickrow">
+              <div><i>🏠</i><span id="q1">Home</span></div>
+              <div><i>📥</i><span id="q2">Notifs</span></div>
+              <div><i>🔐</i><span id="q3">Pass</span></div>
+              <div><i>⤴</i><span id="q4">Exit</span></div>
+            </div>
+            <div class="sechead" id="s1">Leave Management</div>
+            <div class="minigrid">
+              <b><em></em><span id="r1">Leave List</span></b>
+              <b><em></em><span id="r2">Leave Balance</span></b>
+              <b><em></em><span id="r3">Applications</span></b>
+              <b><em></em><span id="r4">Initiate</span></b>
+            </div>
+            <div class="sechead" id="s2">E-Profile</div>
+            <div class="minigrid">
+              <b><em></em><span id="r5">Profile</span></b>
+              <b><em></em><span id="r6">ICP Chart</span></b>
+            </div>
+          </div>
+          <div class="bottombar">
+            <div><i>←</i><span id="b1">Back</span></div>
+            <div><i>☰</i><span id="b2">Menu</span></div>
+            <div><i>↻</i><span id="b3">Reload</span></div>
+            <div><i>⎙</i><span id="b4">Print</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="problem">
+  <div class="wrap">
+    <div class="stag" data-i18n="p_tag">The problem</div>
+    <h2 data-i18n="p_h">Why the website fails on mobile</h2>
+    <p class="sub" data-i18n="p_sub">The portal is a desktop application. On a touch screen
+      three things break, and they are not fixable by zooming.</p>
+    <div class="prob">
+      <div class="pcard"><div class="x">☰</div>
+        <h3 data-i18n="p1h">Unreachable navigation</h3>
+        <p data-i18n="p1p">The sidebar collapses into a hamburger that is hard to hit and
+          buries every section behind two or three taps.</p></div>
+      <div class="pcard"><div class="x">🔍</div>
+        <h3 data-i18n="p2h">Zoom disabled</h3>
+        <p data-i18n="p2p">The page pins its viewport to maximum-scale=1, so text cannot be
+          enlarged and small controls stay small.</p></div>
+      <div class="pcard"><div class="x">↔</div>
+        <h3 data-i18n="p3h">Content off-screen</h3>
+        <p data-i18n="p3p">A fixed-width layout runs past the right edge. Buttons you need
+          are simply not on the screen.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="stag" data-i18n="f_tag">What the app does</div>
+    <h2 data-i18n="f_h">Native where the site breaks</h2>
+    <p class="sub" data-i18n="f_sub">The website is left exactly as it is. Only the parts
+      that fail on a phone are replaced with real Android controls.</p>
+    <div class="feats">
+      <div class="fcard"><div class="ic">🧭</div>
+        <h3 data-i18n="f1h">Every page, one tap</h3>
+        <p data-i18n="f1p">A home grid of the entire portal — 12 sections, search, no
+          menus to hunt through.</p></div>
+      <div class="fcard"><div class="ic">🪪</div>
+        <h3 data-i18n="f2h">Your own officer id</h3>
+        <p data-i18n="f2p">After you sign in, the app reads your id from the site and fills
+          it into profile, ICP chart, service record, PER/ACR and the rest. Sign out
+          clears it for the next person.</p></div>
+      <div class="fcard"><div class="ic">🖨</div>
+        <h3 data-i18n="f3h">Print and save PDF</h3>
+        <p data-i18n="f3p">The print button hands any page to Android's print system, so
+          reports can be saved as PDF and shared.</p></div>
+      <div class="fcard"><div class="ic">🌐</div>
+        <h3 data-i18n="f4h">English and Urdu</h3>
+        <p data-i18n="f4p">Full interface in both languages, with right-to-left layout for
+          Urdu, plus small, medium and large text.</p></div>
+      <div class="fcard"><div class="ic">🎨</div>
+        <h3 data-i18n="f5h">Themes</h3>
+        <p data-i18n="f5p">Dark or light, with green, blue, purple or orange accent — the
+          native bars follow the theme.</p></div>
+      <div class="fcard"><div class="ic">🧯</div>
+        <h3 data-i18n="f6h">Fails honestly</h3>
+        <p data-i18n="f6p">If a page cannot load you get the reason in plain words with
+          Retry and Back to Menu, never a blank screen.</p></div>
+      <div class="fcard"><div class="ic">📶</div>
+        <h3 data-i18n="f7h">Works offline for the menu</h3>
+        <p data-i18n="f7p">The grid ships inside the app, so it opens instantly even with no
+          connection. Pages load live from the server.</p></div>
+      <div class="fcard"><div class="ic">🔐</div>
+        <h3 data-i18n="f8h">Nothing harvested</h3>
+        <p data-i18n="f8p">No analytics, no accounts, no data stored beyond your session
+          cookie and your settings on the device.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="stag" data-i18n="i_tag">Install</div>
+    <h2 data-i18n="i_h">Three steps</h2>
+    <p class="sub" data-i18n="i_sub">Android will warn that the app is from an unknown
+      developer — that is expected for an APK installed outside the Play Store.</p>
+    <div class="steps">
+      <div class="step"><h3 data-i18n="i1h">Download</h3>
+        <p data-i18n="i1p">Tap the download button above. The file is
+          <code>SED-HRMIS.apk</code>.</p></div>
+      <div class="step"><h3 data-i18n="i2h">Allow installs</h3>
+        <p data-i18n="i2p">When prompted, allow your browser or file manager to install
+          unknown apps.</p></div>
+      <div class="step"><h3 data-i18n="i3h">Sign in</h3>
+        <p data-i18n="i3p">Open the app, choose a language, and sign in with your own
+          HRMIS username and password.</p></div>
+    </div>
+
+    <div class="specs" style="margin-top:26px">
+      <div class="spec"><div class="k" data-i18n="sp1">Version</div><div class="v">2.6</div></div>
+      <div class="spec"><div class="k" data-i18n="sp2">Size</div><div class="v">141 KB</div></div>
+      <div class="spec"><div class="k" data-i18n="sp3">Requires</div><div class="v">Android 7.0+</div></div>
+      <div class="spec"><div class="k" data-i18n="sp4">Package</div><div class="v">com.vanta.sedhr</div></div>
+      <div class="spec"><div class="k" data-i18n="sp5">Signature</div><div class="v">v2 · v3</div></div>
+      <div class="spec"><div class="k" data-i18n="sp6">Permissions</div><div class="v">Internet</div></div>
+    </div>
+
+    <div class="note"><span>ℹ️</span>
+      <div data-i18n="note">This is an independent client for the official portal at
+        <b>sedhr.pesrp.edu.pk</b>. It does not replace the site: every page you see is the
+        real server page. Your credentials go only to the department's server, never to
+        the app developer.</div></div>
+
+    <div class="center-cta">
+      <a class="btn pri" href="https://github.com/itsnomy/sedhr-hrmis-app/releases/latest/download/SED-HRMIS.apk">
+        <span>⬇</span><span data-i18n="dl">Download APK</span></a>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap"><div class="row">
+  <span>© 2026 · <span data-i18n="foot1">School Education Department HRMIS client</span></span>
+  <span class="sp"></span>
+  <a href="mailto:no.reply@gmail.com">no.reply@gmail.com</a>
+  <a href="https://github.com/itsnomy">github.com/itsnomy</a>
+</div></div></footer>
+
+<script>
+var T = {
+  "ur": {
+    "badge":"اینڈرائیڈ · مفت · وی 2.6",
+    "h1a":"ایچ آر ایم آئی ایس پورٹل،",
+    "h1b":"موبائل کے لیے بنایا گیا۔",
+    "lede":"سکول ایجوکیشن ڈیپارٹمنٹ ایچ آر ایم آئی ایس کے لیے اینڈرائیڈ ایپ۔ ہر صفحہ ایک ٹیپ پر، لاگ اِن کے بعد آپ کا اپنا آفیسر پروفائل، پی ڈی ایف میں پرنٹ، اور مکمل انگریزی و اردو انٹرفیس۔",
+    "dl":"اے پی کے ڈاؤن لوڈ کریں","more":"خصوصیات دیکھیں",
+    "m1":"📦 141 این کے بی","m2":"🤖 اینڈرائیڈ 7.0+","m3":"🔒 کوئی ٹریکنگ نہیں","m4":"🆓 کوئی اشتہار نہیں",
+    "p_tag":"مسئلہ","p_h":"ویب سائٹ موبائل پر کیوں ناکام ہوتی ہے",
+    "p_sub":"پورٹل ڈیسک ٹاپ کے لیے بنا ہے۔ ٹچ اسکرین پر تین چیزیں ٹوٹتی ہیں، اور زوم کرنے سے حل نہیں ہوتیں۔",
+    "p1h":"نیویگیشن ناقابلِ رسائی","p1p":"سائیڈبار ایک ہیمبرگر میں سمٹ جاتا ہے جسے دبانا مشکل ہے اور ہر حصہ دو تین ٹیپ پیچھے چھپ جاتا ہے۔",
+    "p2h":"زوم بند","p2p":"صفحہ اپنا ویو پورٹ زیادہ سے زیادہ پیمانے پر مقفل کر دیتا ہے، متن بڑا نہیں ہوتا۔",
+    "p3h":"مواد اسکرین سے باہر","p3p":"مقررہ چوڑائی کی وجہ سے صفحہ دائیں کنارے سے آگے نکل جاتا ہے۔ ضروری بٹن اسکرین پر ہی نہیں۔",
+    "f_tag":"ایپ کیا کرتی ہے","f_h":"جہاں سائٹ ناکام ہو وہاں مقامی حل",
+    "f_sub":"ویب سائٹ بالکل ویسی ہی رہتی ہے، صرف وہ حصے بدلے جاتے ہیں جو فون پر کام نہیں کرتے۔",
+    "f1h":"ہر صفحہ، ایک ٹیپ","f1p":"پورے پورٹل کا گرڈ — 12 حصے، تلاش، مینو ڈھونڈنے کی ضرورت نہیں۔",
+    "f2h":"آپ کا اپنا آفیسر آئی ڈی","f2p":"لاگ اِن کے بعد ایپ سائٹ سے آپ کی آئی ڈی پڑھ کر پروفائل، آئی سی پی چارٹ، سروس ریکارڈ اور باقی صفحات میں ڈال دیتی ہے۔ سائن آؤٹ پر صاف ہو جاتی ہے۔",
+    "f3h":"پرنٹ اور پی ڈی ایف","f3p":"پرنٹ بٹن صفحہ اینڈرائیڈ کے پرنٹ سسٹم کو دیتا ہے، رپورٹ پی ڈی ایف میں محفوظ کی جا سکتی ہے۔",
+    "f4h":"انگریزی اور اردو","f4p":"دونوں زبانوں میں مکمل انٹرفیس، اردو کے لیے دائیں سے بائیں ترتیب، اور متن چھوٹا، درمیانہ یا بڑا۔",
+    "f5h":"تھیمز","f5p":"گہرا یا روشن، سبز، نیلے، جامنی یا نارنجی رنگ کے ساتھ۔",
+    "f6h":"حقیقت پسندانہ ناکامی","f6p":"صفحہ نہ کھلے تو سادہ الفاظ میں وجہ، دوبارہ کوشش اور مینو پر واپسی — خالی اسکرین نہیں۔",
+    "f7h":"مینو بغیر انٹرنیٹ","f7p":"گرڈ ایپ کے اندر ہے، بغیر کنکشن بھی فوراً کھلتا ہے۔ صفحات سرور سے لائیو آتے ہیں۔",
+    "f8h":"کوئی ڈیٹا جمع نہیں","f8p":"کوئی تجزیہ نہیں، کوئی اکاؤنٹ نہیں۔ صرف سیشن کوکی اور آپ کی ترتیبات ڈیوائس پر۔",
+    "i_tag":"انسٹال","i_h":"تین مرحلے",
+    "i_sub":"اینڈرائیڈ نامعلوم ڈویلپر کا انتباہ دے گا — پلے اسٹور سے باہر نصب اے پی کے کے لیے یہ معمول ہے۔",
+    "i1h":"ڈاؤن لوڈ","i1p":"اوپر ڈاؤن لوڈ بٹن دبائیں۔ فائل SED-HRMIS.apk ہے۔",
+    "i2h":"اجازت دیں","i2p":"پوچھے جانے پر براؤزر یا فائل مینیجر کو نامعلوم ایپس نصب کرنے کی اجازت دیں۔",
+    "i3h":"سائن اِن","i3p":"ایپ کھولیں، زبان منتخب کریں، اور اپنے ایچ آر ایم آئی ایس یوزر نیم و پاس ورڈ سے سائن اِن کریں۔",
+    "sp1":"ورژن","sp2":"سائز","sp3":"درکار","sp4":"پیکج","sp5":"دستخط","sp6":"اجازتیں",
+    "note":"یہ sedhr.pesrp.edu.pk کے سرکاری پورٹل کے لیے ایک آزاد ایپ ہے۔ یہ سائٹ کی جگہ نہیں لیتی: ہر صفحہ اصل سرور کا ہوتا ہے۔ آپ کی معلومات صرف محکمے کے سرور کو جاتی ہیں۔",
+    "foot1":"سکول ایجوکیشن ڈیپارٹمنٹ ایچ آر ایم آئی ایس کلائنٹ"
+  }
+};
+var PH = {
+  ur: {search:"کوئی بھی صفحہ تلاش کریں…", q1:"ہوم",q2:"اطلاعات",q3:"پاس ورڈ",q4:"خروج",
+       s1:"چھٹی کا انتظام", s2:"ای پروفائل",
+       r1:"چھٹیاں",r2:"بیلنس",r3:"درخواستیں",r4:"شروع کریں",r5:"پروفائل",r6:"آئی سی پی",
+       b1:"واپس",b2:"مینو",b3:"لوڈ",b4:"پرنٹ", who:"آفیسر 32042"}
+};
+function setLang(lang){
+  document.body.classList.toggle('ur', lang==='ur');
+  document.documentElement.lang = lang;
+  document.getElementById('len').classList.toggle('on', lang==='en');
+  document.getElementById('lur').classList.toggle('on', lang==='ur');
+  var els = document.querySelectorAll('[data-i18n]');
+  for (var i=0;i<els.length;i++){
+    var k = els[i].getAttribute('data-i18n');
+    if(!els[i].dataset.en) els[i].dataset.en = els[i].innerHTML;
+    els[i].innerHTML = (lang==='ur' && T.ur[k]) ? T.ur[k] : els[i].dataset.en;
+  }
+  if(lang==='ur' && PH.ur){
+    var p = PH.ur;
+    document.getElementById('searchph').textContent = p.search;
+    document.getElementById('who').textContent = p.who;
+    ['q1','q2','q3','q4'].forEach(function(id,i){ document.getElementById(id).textContent = p['q'+(i+1)]; });
+    document.getElementById('s1').textContent = p.s1;
+    document.getElementById('s2').textContent = p.s2;
+    ['r1','r2','r3','r4','r5','r6'].forEach(function(id,i){ document.getElementById(id).textContent = p['r'+(i+1)]; });
+    ['b1','b2','b3','b4'].forEach(function(id,i){ document.getElementById(id).textContent = p['b'+(i+1)]; });
+  } else {
+    document.getElementById('searchph').textContent = 'Search any page…';
+    document.getElementById('who').textContent = 'OFFICER 32042';
+    var en = ['Home','Notifs','Pass','Exit'], enq=['q1','q2','q3','q4'];
+    enq.forEach(function(id,i){ document.getElementById(id).textContent = en[i]; });
+    document.getElementById('s1').textContent = 'Leave Management';
+    document.getElementById('s2').textContent = 'E-Profile';
+    var er = ['Leave List','Leave Balance','Applications','Initiate','Profile','ICP Chart'];
+    ['r1','r2','r3','r4','r5','r6'].forEach(function(id,i){ document.getElementById(id).textContent = er[i]; });
+    var eb = ['Back','Menu','Reload','Print'];
+    ['b1','b2','b3','b4'].forEach(function(id,i){ document.getElementById(id).textContent = eb[i]; });
+  }
+  try{ localStorage.setItem('site.lang', lang); }catch(e){}
+}
+try{
+  var saved = localStorage.getItem('site.lang');
+  if(saved) setLang(saved);
+}catch(e){}
+</script>
+</body>
+</html>
